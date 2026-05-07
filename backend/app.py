@@ -6,7 +6,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 
 from models import JobPosting, JobRecord, JobUpdate
-from crm import append_job, read_jobs, update_job, url_exists
+from crm import append_job, read_jobs, update_job, delete_job, url_exists
 from scorer import score_job
 
 app = FastAPI(title="Job Lead Gen API")
@@ -45,6 +45,9 @@ def ingest(posting: JobPosting):
         mission_types=json.dumps(result["mission_types"]),
         required_stack=json.dumps(result["required_stack"]),
         bonus_stack=json.dumps(result["bonus_stack"]),
+        matched_skills=json.dumps(result["matched_skills"]),
+        missing_skills=json.dumps(result["missing_skills"]),
+        nice_to_have_match=json.dumps(result["nice_to_have_match"]),
         seniority_fit=result["seniority_fit"],
         added_at=now,
         updated_at=now,
@@ -64,3 +67,10 @@ def patch_job(job_id: str, updates: JobUpdate):
     if not ok:
         raise HTTPException(status_code=404, detail="Job not found")
     return {"updated": True}
+
+
+@app.delete("/api/jobs/{job_id}", status_code=204)
+def remove_job(job_id: str):
+    ok = delete_job(job_id)
+    if not ok:
+        raise HTTPException(status_code=404, detail="Job not found")

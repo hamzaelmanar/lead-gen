@@ -10,7 +10,8 @@ CSV_PATH = DATA_DIR / "jobs.csv"
 COLUMNS = [
     "id", "title", "company", "location", "url", "source",
     "description", "relevance_score", "fit_explanation",
-    "mission_types", "required_stack", "bonus_stack", "seniority_fit",
+    "mission_types", "required_stack", "bonus_stack",
+    "matched_skills", "missing_skills", "nice_to_have_match", "seniority_fit",
     "status", "hr_rep_name", "hr_rep_url", "outreach_draft",
     "outreach_artifact", "notes", "added_at", "updated_at",
 ]
@@ -60,3 +61,16 @@ def update_job(job_id: str, updates: dict) -> bool:
             writer.writeheader()
             writer.writerows(jobs)
     return updated
+
+
+def delete_job(job_id: str) -> bool:
+    _ensure_csv()
+    jobs = read_jobs()
+    filtered = [j for j in jobs if j["id"] != job_id]
+    if len(filtered) == len(jobs):
+        return False
+    with open(CSV_PATH, "w", newline="", encoding="utf-8") as f:
+        writer = csv.DictWriter(f, fieldnames=COLUMNS)
+        writer.writeheader()
+        writer.writerows(filtered)
+    return True

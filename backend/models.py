@@ -24,6 +24,9 @@ class JobRecord(BaseModel):
     mission_types: str = ""      # JSON-encoded list, e.g. '["pipeline","transformation"]'
     required_stack: str = ""     # JSON-encoded list
     bonus_stack: str = ""        # JSON-encoded list
+    matched_skills: str = ""     # JSON-encoded list
+    missing_skills: str = ""     # JSON-encoded list
+    nice_to_have_match: str = "" # JSON-encoded list
     seniority_fit: Optional[int] = None  # 0=in range, 1=stretch, 2=out of league
     status: str = "added"
     hr_rep_name: str = ""
