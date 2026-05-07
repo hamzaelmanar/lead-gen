@@ -11,6 +11,7 @@ Browse job board
   → Chrome extension extracts title / company / description
   → POST /api/ingest (FastAPI)
   → Mistral AI scores relevance 0–10 + structured fields
+      (matched skills, missing skills, mission types, seniority fit, nice-to-have match)
   → appended to data/jobs.csv
   → Streamlit CRM dashboard for review, status updates, outreach tracking
 ```
@@ -21,9 +22,9 @@ Browse job board
 
 | Layer | Tool |
 |---|---|
-| Browser capture | Chrome extension (MV3) — LinkedIn, APEC, WTTJ |
+| Browser capture | Chrome extension (MV3) — LinkedIn, WTTJ |
 | Backend API | FastAPI + Uvicorn |
-| Scoring | Mistral AI (mistral-small) |
+| Scoring | Mistral AI (`mistral-small-latest`) |
 | Storage | CSV (`data/jobs.csv`) |
 | CRM dashboard | Streamlit |
 
@@ -61,7 +62,52 @@ streamlit run streamlit/app.py
 2. Enable **Developer mode**
 3. Click **Load unpacked** → select the `extension/` folder
 
-The extension will inject a capture button on LinkedIn, APEC, and WTTJ job pages.
+The extension adds a capture button on LinkedIn and WTTJ job pages.
+
+---
+
+## Candidate persona
+
+Scoring is driven by `backend/persona.md` — a plain-text file with two sections:
+
+- **Profile** — experience level, strong/weak skills, target cities, contract type
+- **Projects** — short descriptions of built projects used to calibrate `seniority_fit` and `nice_to_have_match`
+
+Edit `persona.md` directly to update how jobs are scored. No code changes needed.
+
+---
+
+## Backfill / rescore
+
+When the scoring prompt changes or new fields are added, existing CSV rows can be updated without re-browsing the job boards:
+
+```bash
+# rescore only rows with empty matched_skills (stale rows)
+python scripts/backfill_scores.py
+
+# rescore every row
+python scripts/backfill_scores.py --force
+```
+
+Saves progress after each row — safe to interrupt.
+
+---
+
+## Scoring output fields
+
+Each ingested job is enriched with:
+
+| Field | Type | Description |
+|---|---|---|
+| `relevance_score` | int 0–10 | Overall relevance. Penalizes missing required skills. |
+| `fit_explanation` | str | One-sentence summary of the score |
+| `mission_types` | list | Role focus: `pipeline`, `transformation`, `cloud_migration`, `analytics_engineering`, `data_platform`, `consulting` |
+| `required_stack` | list | Tools explicitly required by the posting |
+| `bonus_stack` | list | Tools listed as nice-to-have |
+| `matched_skills` | list | Required skills the candidate has |
+| `missing_skills` | list | Required skills the candidate is missing |
+| `nice_to_have_match` | list | Bonus criteria the candidate matches |
+| `seniority_fit` | int | `0` = in range (0–3y), `1` = stretch (3–5y), `2` = out of league (5y+) |
 
 ---
 
@@ -69,23 +115,25 @@ The extension will inject a capture button on LinkedIn, APEC, and WTTJ job pages
 
 ```
 backend/
-  app.py          FastAPI routes (ingest, list, patch)
+  app.py          FastAPI routes (ingest, list, patch, delete)
   models.py       Pydantic models (JobPosting, JobRecord, JobUpdate)
   scorer.py       Mistral AI scoring logic
-  crm.py          CSV read/write helpers
+  crm.py          CSV read/write/delete helpers
+  persona.md      Candidate profile — edit to update scoring context
 extension/
   manifest.json   Chrome MV3 manifest
   background.js   Service worker
   content/
     linkedin.js   LinkedIn job page scraper
-    apec.js       APEC job page scraper
     wttj.js       WTTJ job page scraper
   popup/
     popup.html    Extension popup UI
     popup.js      Popup logic
     popup.css
+scripts/
+  backfill_scores.py  Rescore stale or all CSV rows from the terminal
 streamlit/
   app.py          CRM dashboard
 data/
-  jobs.csv        Local job store (git-ignored in production; sample included)
+  jobs.csv        Local job store (git-ignored in production)
 ```
