@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Save Job</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div id="app">
+    <div id="loading">Detecting job posting…</div>
+
+    <div id="no-job" class="hidden">
+      <p>No job posting detected on this page.</p>
+      <p class="hint">Navigate to a job listing on LinkedIn, APEC, or WTTJ.</p>
+    </div>
+
+    <form id="job-form" class="hidden">
+      <div class="field">
+        <label>Title</label>
+        <input type="text" id="title" required>
+      </div>
+      <div class="field">
+        <label>Company</label>
+        <input type="text" id="company" required>
+      </div>
+      <div class="field">
+        <label>Location</label>
+        <input type="text" id="location">
+      </div>
+      <div class="field">
+        <label>Source</label>
+        <input type="text" id="source" readonly>
+      </div>
+      <div class="field">
+        <label>URL</label>
+        <input type="text" id="url" readonly>
+      </div>
+      <button type="submit" id="save-btn">Save job</button>
+      <div id="status-msg"></div>
+    </form>
+  </div>
+  <script src="popup.js"></script>
+</body>
+</html>
