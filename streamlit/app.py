@@ -49,11 +49,31 @@ st.divider()
 
 # --- Jobs table ---
 st.subheader(f"Jobs ({len(filtered)})")
-display_cols = ["title", "company", "location", "source", "relevance_score", "status", "added_at"]
+
+def _seniority_label(val):
+    return {"0": "✅ 0–3y", "1": "⚠️ 3–5y", "2": "🔴 5y+"}.get(str(val).strip(), "—")
+
+table_df = filtered.copy()
+if "seniority_fit" in table_df.columns:
+    table_df["seniority"] = table_df["seniority_fit"].astype(str).map(
+        lambda v: {"0": "✅ 0–3y", "1": "⚠️ 3–5y", "2": "🔴 5y+"}.get(v, "—")
+    )
+if "mission_types" in table_df.columns:
+    table_df["missions"] = table_df["mission_types"].apply(
+        lambda v: ", ".join(json.loads(v)) if v else ""
+    )
+
+display_cols = [c for c in ["title", "company", "location", "source", "relevance_score", "seniority", "missions", "status", "added_at"] if c in table_df.columns]
 st.dataframe(
-    filtered[[c for c in display_cols if c in filtered.columns]],
+    table_df[display_cols],
     use_container_width=True,
     hide_index=True,
+    column_config={
+        "relevance_score": st.column_config.NumberColumn("Score", format="%d", width="small"),
+        "seniority": st.column_config.TextColumn("Seniority", width="small"),
+        "missions": st.column_config.TextColumn("Missions"),
+        "added_at": st.column_config.TextColumn("Added", width="medium"),
+    },
 )
 
 # --- Detail / edit panel ---
@@ -62,14 +82,26 @@ if filtered.empty:
     st.stop()
 
 options = (filtered["title"] + " — " + filtered["company"]).tolist()
-selected = st.selectbox("Select job to manage", options)
+sel_col, del_col = st.columns([5, 1])
+with sel_col:
+    selected = st.selectbox("Select job to manage", options, label_visibility="collapsed")
+with del_col:
+    job_preview = filtered[filtered["title"] + " — " + filtered["company"] == selected].iloc[0]
+    if st.button("🗑 Delete", key="delete_top"):
+        res = requests.delete(f"{API_URL}/{job_preview['id']}")
+        if res.status_code == 204:
+            st.cache_data.clear()
+            st.rerun()
+        else:
+            st.error(f"Backend error: {res.status_code}")
+
 job = filtered[filtered["title"] + " — " + filtered["company"] == selected].iloc[0]
 
 col1, col2 = st.columns(2)
 
 with col1:
     st.markdown(f"**[{job['title']}]({job['url']})**  \n{job['company']} · {job.get('location', '')}")
-    seniority_label = {0: "✅ in range", 1: "⚠️ stretch", 2: "🔴 out of league"}.get(
+    seniority_label = {0: "✅ in range (0–3y)", 1: "⚠️ stretch (3–5y)", 2: "🔴 out of league (5y+)"}.get(
         int(job["seniority_fit"]) if str(job.get("seniority_fit", "")).isdigit() else -1, "—"
     )
     st.caption(
@@ -91,13 +123,30 @@ with col1:
     mission_types = _parse_list(job.get("mission_types"))
     required_stack = _parse_list(job.get("required_stack"))
     bonus_stack = _parse_list(job.get("bonus_stack"))
+    matched_skills = _parse_list(job.get("matched_skills"))
+    missing_skills = _parse_list(job.get("missing_skills"))
+    nice_to_have_match = _parse_list(job.get("nice_to_have_match"))
 
-    if mission_types:
-        st.markdown("**Mission:** " + " · ".join(f"`{m}`" for m in mission_types))
-    if required_stack:
-        st.markdown("**Required stack:** " + " · ".join(f"`{s}`" for s in required_stack))
-    if bonus_stack:
-        st.markdown("**Bonus stack:** " + " · ".join(f"`{s}`" for s in bonus_stack))
+    # Compact 1-line fit summary
+    fit_parts = []
+    if matched_skills:
+        fit_parts.append("✅ " + " · ".join(matched_skills))
+    if missing_skills:
+        fit_parts.append("❌ " + " · ".join(missing_skills))
+    if nice_to_have_match:
+        fit_parts.append("⭐ " + " · ".join(nice_to_have_match))
+    if fit_parts:
+        st.markdown("  |  ".join(fit_parts))
+
+    # Full breakdown in expander
+    if mission_types or required_stack or bonus_stack:
+        with st.expander("Full stack breakdown"):
+            if mission_types:
+                st.markdown("**Mission:** " + " · ".join(f"`{m}`" for m in mission_types))
+            if required_stack:
+                st.markdown("**Required:** " + " · ".join(f"`{s}`" for s in required_stack))
+            if bonus_stack:
+                st.markdown("**Bonus:** " + " · ".join(f"`{s}`" for s in bonus_stack))
 
     if job.get("description"):
         with st.expander("Job description"):
