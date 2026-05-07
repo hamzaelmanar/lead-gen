@@ -1,0 +1,18 @@
+data/*.csv
+.env
+__pycache__/
+*.pyc
+*.egg-info/
+.venv/
+
+# Chrome extension build outputs
+dist/
+*.crx
+*.zip
+
+# Node (if extension gets a build step)
+node_modules/
+
+# OS
+.DS_Store
+Thumbs.db
