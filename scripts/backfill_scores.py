@@ -14,6 +14,11 @@ import pandas as pd
 # Make backend importable from project root
 sys.path.insert(0, str(Path(__file__).parent.parent / "backend"))
 
+# Activate .venv packages if running from project root without venv active
+_venv_site = Path(__file__).parent.parent / ".venv" / "Lib" / "site-packages"
+if _venv_site.exists():
+    sys.path.insert(0, str(_venv_site))
+
 from models import JobPosting  # noqa: E402
 from scorer import score_job   # noqa: E402
 
