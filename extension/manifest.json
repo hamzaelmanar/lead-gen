@@ -8,7 +8,10 @@
     "http://localhost:8000/*",
     "https://www.linkedin.com/*",
     "https://www.apec.fr/*",
-    "https://www.welcometothejungle.com/*"
+    "https://www.welcometothejungle.com/*",
+    "https://fr.indeed.com/*",
+    "https://www.indeed.com/*",
+    "https://www.hellowork.com/*"
   ],
   "background": {
     "service_worker": "background.js"
@@ -31,6 +34,16 @@
     {
       "matches": ["https://www.welcometothejungle.com/*"],
       "js": ["content/wttj.js"],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": ["https://fr.indeed.com/*", "https://www.indeed.com/*"],
+      "js": ["content/indeed.js"],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": ["https://www.hellowork.com/*"],
+      "js": ["content/hellowork.js"],
       "run_at": "document_idle"
     }
   ]
