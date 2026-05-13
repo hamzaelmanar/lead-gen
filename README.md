@@ -22,7 +22,7 @@ Browse job board
 
 | Layer | Tool |
 |---|---|
-| Browser capture | Chrome extension (MV3) — LinkedIn, WTTJ |
+| Browser capture | Chrome extension (MV3) — LinkedIn, APEC, WTTJ, Indeed, HelloWork |
 | Backend API | FastAPI + Uvicorn |
 | Scoring | Mistral AI (`mistral-small-latest`) |
 | Storage | CSV (`data/jobs.csv`) |
@@ -62,7 +62,7 @@ streamlit run streamlit/app.py
 2. Enable **Developer mode**
 3. Click **Load unpacked** → select the `extension/` folder
 
-The extension adds a capture button on LinkedIn and WTTJ job pages.
+The extension injects a capture button on LinkedIn, APEC, WTTJ, Indeed, and HelloWork job pages.
 
 ---
 
@@ -125,7 +125,10 @@ extension/
   background.js   Service worker
   content/
     linkedin.js   LinkedIn job page scraper
+    apec.js       APEC job page scraper
     wttj.js       WTTJ job page scraper
+    indeed.js     Indeed job page scraper
+    hellowork.js  HelloWork job page scraper
   popup/
     popup.html    Extension popup UI
     popup.js      Popup logic
